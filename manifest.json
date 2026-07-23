@@ -1,0 +1,12 @@
+{
+  "name": "¿Y si algún día...? — El cajón de Curio",
+  "short_name": "El Cajón",
+  "description": "Decide qué hacer con esos objetos que no sabes si tirar",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F3EEE1",
+  "theme_color": "#3F6B5E",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

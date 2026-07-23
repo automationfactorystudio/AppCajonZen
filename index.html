@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El cajón — ¿Y si algún día...?</title>
+<meta name="description" content="Decide qué hacer con eso que no sabes si tirar. Una app de Curio para vaciar el cajón sin remordimientos.">
+<meta name="theme-color" content="#3F6B5E">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Karla:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --crema:#F3EEE1;
+    --papel:#FFFDF9;
+    --tinta:#2B2620;
+    --tinta-suave:#786E5E;
+    --mostaza:#D9A441;
+    --mostaza-oscura:#B9812C;
+    --verde:#3F6B5E;
+    --verde-oscuro:#2E4F46;
+    --rust:#C1654F;
+    --sage:#7C9A82;
+    --linea:#E4DAC3;
+    --sombra: 0 10px 30px -12px rgba(43,38,32,.25);
+    --radio: 20px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--crema);
+    color:var(--tinta);
+    font-family:'Karla',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:64px;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  button{font-family:inherit;}
+  a{color:inherit;}
+
+  /* header */
+  header.top{
+    background:var(--verde);
+    color:var(--crema);
+    padding:22px 20px 68px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.top .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:12.5px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    background:rgba(255,255,255,.12);
+    padding:6px 12px;
+    border-radius:999px;
+    font-weight:600;
+  }
+  header.top .badge svg{width:16px;height:16px;flex:none;}
+  header.top h1{
+    font-size:clamp(30px,7vw,42px);
+    margin-top:16px;
+    color:#fff;
+  }
+  header.top h1 em{
+    font-style:italic;
+    color:var(--mostaza);
+  }
+  header.top p{
+    margin:10px 0 0;
+    max-width:46ch;
+    opacity:.88;
+    font-size:15px;
+    line-height:1.5;
+  }
+  .antena{
+    position:absolute;
+    top:-30px; right:-20px;
+    width:150px; height:150px;
+    opacity:.15;
+  }
+
+  .wrap{max-width:640px;margin:0 auto;padding:0 18px;}
+
+  /* drawer hero */
+  .cajon-hero{
+    margin-top:-46px;
+    background:var(--papel);
+    border-radius:var(--radio);
+    box-shadow:var(--sombra);
+    padding:20px 20px 22px;
+    position:relative;
+  }
+  .cajon-visual{
+    height:96px;
+    border-radius:14px;
+    background:linear-gradient(180deg,var(--mostaza) 0%, var(--mostaza-oscura) 100%);
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    overflow:hidden;
+    box-shadow: inset 0 -6px 0 rgba(0,0,0,.12);
+  }
+  .cajon-visual::before{
+    content:'';
+    position:absolute; left:0; top:0;
+    width:100%; height:10px;
+    background:rgba(255,255,255,.18);
+  }
+  .cajon-visual .item{
+    width:34px;height:34px;
+    background:rgba(255,255,255,.92);
+    border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;
+    box-shadow:0 3px 0 rgba(0,0,0,.08);
+    transform:rotate(var(--r,0deg));
+  }
+  .cta-row{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
+  }
+  .btn{
+    border:none;
+    border-radius:14px;
+    padding:14px 18px;
+    font-weight:700;
+    font-size:15px;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--verde);color:#fff;flex:1;box-shadow:0 8px 18px -8px rgba(63,107,94,.6);}
+  .btn-ghost{background:transparent;color:var(--verde);border:2px solid var(--linea);}
+  .btn-mostaza{background:var(--mostaza);color:var(--tinta);}
+  .btn-rust{background:#fff;color:var(--rust);border:2px solid var(--rust);}
+  .btn-sage{background:#fff;color:var(--verde-oscuro);border:2px solid var(--sage);}
+  .btn-full{width:100%;}
+  .btn-sm{padding:9px 14px;font-size:13.5px;border-radius:11px;}
+
+  /* stats */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    margin:18px 0;
+  }
+  .stat{
+    background:var(--papel);
+    border-radius:16px;
+    padding:14px 10px;
+    text-align:center;
+    box-shadow:var(--sombra);
+  }
+  .stat b{
+    display:block;
+    font-family:'Fraunces',serif;
+    font-size:26px;
+    color:var(--verde-oscuro);
+  }
+  .stat span{
+    font-size:11.5px;
+    color:var(--tinta-suave);
+    line-height:1.3;
+    display:block;
+    margin-top:2px;
+  }
+
+  /* tabs */
+  .tabs{
+    display:flex;
+    gap:6px;
+    background:#EAE3D2;
+    padding:4px;
+    border-radius:14px;
+    margin:22px 0 14px;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:10px 6px;
+    border-radius:11px;
+    font-weight:700;
+    font-size:13px;
+    background:transparent;
+    border:none;
+    color:var(--tinta-suave);
+    cursor:pointer;
+  }
+  .tab.active{background:var(--papel);color:var(--verde-oscuro);box-shadow:var(--sombra);}
+
+  section.panel{display:none;}
+  section.panel.active{display:block;}
+
+  .empty{
+    text-align:center;
+    padding:34px 18px;
+    color:var(--tinta-suave);
+    background:var(--papel);
+    border-radius:var(--radio);
+    box-shadow:var(--sombra);
+  }
+  .empty .emoji{font-size:34px;display:block;margin-bottom:8px;}
+  .empty strong{display:block;color:var(--tinta);font-family:'Fraunces',serif;font-size:19px;margin-bottom:4px;}
+
+  /* item card */
+  .card{
+    background:var(--papel);
+    border-radius:18px;
+    box-shadow:var(--sombra);
+    padding:14px;
+    display:flex;
+    gap:12px;
+    margin-bottom:12px;
+    align-items:center;
+  }
+  .thumb{
+    width:58px;height:58px;
+    border-radius:12px;
+    background:var(--crema);
+    flex:none;
+    object-fit:cover;
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;
+    border:1px solid var(--linea);
+  }
+  .card .info{flex:1;min-width:0;}
+  .card .info h3{font-size:16px;margin-bottom:2px;}
+  .card .info p{margin:0;font-size:12.5px;color:var(--tinta-suave);}
+  .ring-wrap{position:relative;width:46px;height:46px;flex:none;}
+  .ring{
+    width:46px;height:46px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ring span{
+    font-size:11px;
+    font-weight:700;
+    background:var(--papel);
+    width:36px;height:36px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;
+    line-height:1.05;
+  }
+  .card-actions{
+    display:flex;flex-direction:column;gap:6px;
+    margin-top:8px;
+  }
+  .card.stacked{flex-direction:column;align-items:stretch;}
+  .card.stacked .row1{display:flex;gap:12px;align-items:center;}
+  .actions-row{display:flex;gap:8px;margin-top:10px;}
+  .actions-row .btn{flex:1;}
+
+  .badge-listo{
+    display:inline-block;
+    background:var(--rust);
+    color:#fff;
+    font-size:10.5px;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:999px;
+    margin-top:4px;
+  }
+  .badge-salvado{
+    display:inline-block;
+    background:var(--sage);
+    color:#fff;
+    font-size:10.5px;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:999px;
+  }
+
+  /* modal */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(43,38,32,.55);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:50;
+    padding:0;
+  }
+  .overlay.active{display:flex;}
+  .sheet{
+    background:var(--crema);
+    width:100%;
+    max-width:640px;
+    border-radius:24px 24px 0 0;
+    padding:20px 20px 26px;
+    max-height:92vh;
+    overflow-y:auto;
+    animation:up .25s ease;
+  }
+  @keyframes up{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .sheet-head{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:16px;
+  }
+  .sheet-head h2{font-size:21px;}
+  .close-x{
+    background:var(--papel);
+    border:none;width:34px;height:34px;border-radius:50%;
+    font-size:16px;cursor:pointer;color:var(--tinta-suave);
+    box-shadow:var(--sombra);
+  }
+  .step-dots{display:flex;gap:6px;margin-bottom:16px;}
+  .step-dots span{width:26px;height:5px;border-radius:3px;background:var(--linea);}
+  .step-dots span.on{background:var(--verde);}
+
+  label.field-label{
+    display:block;font-weight:700;font-size:13.5px;margin:14px 0 6px;color:var(--tinta);
+  }
+  input[type="text"]{
+    width:100%;
+    padding:13px 14px;
+    border-radius:12px;
+    border:2px solid var(--linea);
+    font-size:15px;
+    font-family:inherit;
+    background:var(--papel);
+    color:var(--tinta);
+  }
+  input[type="text"]:focus, .choice:focus-visible, .btn:focus-visible, .tab:focus-visible{
+    outline:3px solid var(--mostaza);
+    outline-offset:2px;
+  }
+
+  .photo-drop{
+    border:2px dashed var(--linea);
+    border-radius:16px;
+    padding:18px;
+    text-align:center;
+    color:var(--tinta-suave);
+    background:var(--papel);
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+  }
+  .photo-drop img{width:100%;max-height:180px;object-fit:cover;border-radius:12px;}
+  .photo-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .photo-drop .ph-txt strong{display:block;color:var(--tinta);margin-bottom:2px;}
+
+  .choice-group{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
+  .choice{
+    display:flex;align-items:center;gap:12px;
+    padding:14px;
+    border-radius:14px;
+    border:2px solid var(--linea);
+    background:var(--papel);
+    cursor:pointer;
+    font-size:14.5px;
+    font-weight:600;
+    text-align:left;
+  }
+  .choice .dot{
+    width:18px;height:18px;border-radius:50%;
+    border:2px solid var(--linea);
+    flex:none;
+  }
+  .choice.selected{border-color:var(--verde);background:#EFF4F1;}
+  .choice.selected .dot{background:var(--verde);border-color:var(--verde);}
+  .q-title{font-size:13px;color:var(--tinta-suave);margin-top:18px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+
+  .veredicto{
+    text-align:center;
+    padding:22px 16px;
+    border-radius:18px;
+    margin-top:8px;
+  }
+  .veredicto .icon{font-size:38px;display:block;margin-bottom:8px;}
+  .veredicto h3{font-size:22px;margin-bottom:6px;}
+  .veredicto p{font-size:14px;color:var(--tinta-suave);margin:0 0 4px;line-height:1.5;}
+  .v-cuarentena{background:#F1EBDD;}
+  .v-suelta{background:#FBEAE5;}
+  .v-conserva{background:#EAF1EC;}
+
+  .toast{
+    position:fixed;
+    bottom:18px;left:50%;
+    transform:translateX(-50%);
+    background:var(--tinta);
+    color:#fff;
+    padding:12px 18px;
+    border-radius:12px;
+    font-size:14px;
+    font-weight:600;
+    z-index:80;
+    box-shadow:var(--sombra);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    max-width:90vw;
+    text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+  footer.foot{
+    text-align:center;
+    padding:26px 18px 10px;
+    color:var(--tinta-suave);
+    font-size:12.5px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .sheet{animation:none;}
+    .btn{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <svg class="antena" viewBox="0 0 150 150" fill="none"><circle cx="75" cy="75" r="70" stroke="white" stroke-width="6"/></svg>
+  <span class="badge">
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#D9A441"/></svg>
+    El Club de la Almohada
+  </span>
+  <h1>El cajón <em>de "¿y si algún día...?"</em></h1>
+  <p>Fotografía eso que no sabes si tirar. Cúrio y tú decidís juntos qué hacer con ello.</p>
+</header>
+
+<div class="wrap">
+
+  <div class="cajon-hero">
+    <div class="cajon-visual" id="cajonVisual">
+      <div class="item" style="--r:-8deg">🔌</div>
+      <div class="item" style="--r:6deg">🔩</div>
+      <div class="item" style="--r:-3deg">🔑</div>
+      <div class="item" style="--r:10deg">🧵</div>
+    </div>
+    <div class="cta-row">
+      <button class="btn btn-primary" id="btnAbrir">Añadir un objeto dudoso</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="statCuarentena">0</b><span>en cuarentena</span></div>
+    <div class="stat"><b id="statSalvados">0</b><span>tornillos salvados</span></div>
+    <div class="stat"><b id="statLiberados">0</b><span>objetos liberados</span></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="cuarentena">Cuarentena</button>
+    <button class="tab" data-tab="salvados">Salvados</button>
+    <button class="tab" data-tab="liberados">Liberados</button>
+  </div>
+
+  <section class="panel active" id="panel-cuarentena">
+    <div id="listaCuarentena"></div>
+  </section>
+
+  <section class="panel" id="panel-salvados">
+    <div id="listaSalvados"></div>
+  </section>
+
+  <section class="panel" id="panel-liberados">
+    <div id="listaLiberados"></div>
+  </section>
+
+</div>
+
+<footer class="foot">El cajón · una app de Curio · lo que no sirve de nada es cargar con la duda</footer>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">¿Qué has encontrado?</h2>
+      <button class="close-x" id="btnCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="step-dots">
+      <span class="on" id="dot1"></span><span id="dot2"></span><span id="dot3"></span><span id="dot4"></span>
+    </div>
+
+    <!-- STEP 1 -->
+    <div id="step1">
+      <label class="field-label">Una foto (opcional, pero ayuda a reconocerlo luego)</label>
+      <label class="photo-drop" id="photoDrop">
+        <span class="ph-txt"><strong>Toca para hacer una foto</strong>o elige una de la galería</span>
+        <input type="file" accept="image/*" capture="environment" id="fotoInput">
+      </label>
+      <label class="field-label">¿Cómo lo llamamos?</label>
+      <input type="text" id="nombreInput" placeholder="Ej: cable negro raro, llave sin puerta...">
+      <div class="cta-row" style="margin-top:20px;">
+        <button class="btn btn-primary btn-full" id="btnPaso2">Siguiente</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: preguntas -->
+    <div id="step2" style="display:none;">
+      <div class="q-title">Pregunta 1 de 3</div>
+      <label class="field-label" style="margin-top:6px;">¿Sabes para qué sirve exactamente?</label>
+      <div class="choice-group" data-q="q1">
+        <button class="choice" data-v="si"><span class="dot"></span>Sí, lo sé perfectamente</button>
+        <button class="choice" data-v="no"><span class="dot"></span>Ni idea, la verdad</button>
+      </div>
+
+      <div class="q-title">Pregunta 2 de 3</div>
+      <label class="field-label" style="margin-top:6px;">¿Lo has usado en el último año?</label>
+      <div class="choice-group" data-q="q2">
+        <button class="choice" data-v="si"><span class="dot"></span>Sí, hace poco</button>
+        <button class="choice" data-v="no"><span class="dot"></span>No, o no me acuerdo</button>
+      </div>
+
+      <div class="q-title">Pregunta 3 de 3</div>
+      <label class="field-label" style="margin-top:6px;">Si algún día lo necesitas, ¿sería fácil y barato conseguir otro?</label>
+      <div class="choice-group" data-q="q3">
+        <button class="choice" data-v="si"><span class="dot"></span>Sí, fácil y barato</button>
+        <button class="choice" data-v="no"><span class="dot"></span>No, costaría o costaría encontrarlo</button>
+      </div>
+
+      <div class="cta-row" style="margin-top:18px;">
+        <button class="btn btn-ghost" id="btnAtras2">Atrás</button>
+        <button class="btn btn-primary" id="btnVerVeredicto" disabled>Ver el veredicto</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: veredicto -->
+    <div id="step3" style="display:none;"></div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- almacenamiento ---------- */
+const LS_KEY = 'cajon-curio-datos-v1';
+
+function cargarDatos(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return { cuarentena:[], salvados:[], liberados:[] };
+    return JSON.parse(raw);
+  }catch(e){
+    return { cuarentena:[], salvados:[], liberados:[] };
+  }
+}
+function guardarDatos(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify(datos));
+  }catch(e){
+    mostrarToast('Esto no se pudo guardar. Puede que el almacenamiento esté lleno.');
+  }
+}
+
+let datos = cargarDatos();
+const DIAS_CUARENTENA = 90;
+
+/* ---------- utilidades ---------- */
+function uid(){ return 'i' + Date.now() + Math.random().toString(16).slice(2,7); }
+function hoy(){ return Date.now(); }
+function diasRestantes(item){
+  const fin = item.fechaAlta + DIAS_CUARENTENA*24*60*60*1000;
+  return Math.ceil((fin - hoy())/(24*60*60*1000));
+}
+function porcentajeTranscurrido(item){
+  const transcurrido = (hoy() - item.fechaAlta)/(DIAS_CUARENTENA*24*60*60*1000);
+  return Math.min(1, Math.max(0, transcurrido));
+}
+
+function mostrarToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(mostrarToast._h);
+  mostrarToast._h = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+/* ---------- render ---------- */
+function iconoEmoji(nombre){
+  const n = (nombre||'').toLowerCase();
+  if(n.includes('cable')) return '🔌';
+  if(n.includes('tornillo')) return '🔩';
+  if(n.includes('llave')) return '🔑';
+  if(n.includes('pila')) return '🔋';
+  if(n.includes('caja')) return '📦';
+  if(n.includes('adaptador') || n.includes('enchufe')) return '🔧';
+  if(n.includes('goma')) return '➰';
+  return '❔';
+}
+
+function renderStats(){
+  document.getElementById('statCuarentena').textContent = datos.cuarentena.length;
+  document.getElementById('statSalvados').textContent = datos.salvados.length;
+  document.getElementById('statLiberados').textContent = datos.liberados.length;
+}
+
+function renderCuarentena(){
+  const cont = document.getElementById('listaCuarentena');
+  if(datos.cuarentena.length === 0){
+    cont.innerHTML = `<div class="empty"><span class="emoji">🗄️</span><strong>El cajón está tranquilo</strong>Añade algo dudoso y dejemos que el tiempo decida contigo.</div>`;
+    return;
+  }
+  const ordenado = [...datos.cuarentena].sort((a,b)=> diasRestantes(a) - diasRestantes(b));
+  cont.innerHTML = ordenado.map(item => {
+    const restantes = diasRestantes(item);
+    const pct = porcentajeTranscurrido(item);
+    const deg = Math.round(pct*360);
+    const listo = restantes <= 0;
+    const colorRing = listo ? 'var(--rust)' : 'var(--mostaza)';
+    return `
+    <div class="card stacked" data-id="${item.id}">
+      <div class="row1">
+        ${item.foto ? `<img class="thumb" src="${item.foto}" alt="">` : `<div class="thumb">${iconoEmoji(item.nombre)}</div>`}
+        <div class="info">
+          <h3>${escapeHtml(item.nombre)}</h3>
+          <p>${listo ? 'Los 90 días se han cumplido' : `Quedan ${restantes} días de cuarentena`}</p>
+          ${listo ? '<span class="badge-listo">Toca decidir</span>' : ''}
+        </div>
+        <div class="ring-wrap">
+          <div class="ring" style="background:conic-gradient(${colorRing} ${deg}deg, #E7E0CE 0deg)">
+            <span class="mono">${restantes > 0 ? restantes : '0'}</span>
+          </div>
+        </div>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-sage btn-sm" onclick="salvarItem('${item.id}')">Lo he necesitado</button>
+        <button class="btn btn-rust btn-sm" onclick="liberarItem('${item.id}')">Puedo soltarlo</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSalvados(){
+  const cont = document.getElementById('listaSalvados');
+  if(datos.salvados.length === 0){
+    cont.innerHTML = `<div class="empty"><span class="emoji">🔩</span><strong>Todavía no hay tornillos salvados</strong>Cuando algo demuestre que valía la pena guardarlo, aparecerá aquí, con honores.</div>`;
+    return;
+  }
+  const ordenado = [...datos.salvados].sort((a,b)=> b.fechaSalvado - a.fechaSalvado);
+  cont.innerHTML = ordenado.map(item => `
+    <div class="card">
+      ${item.foto ? `<img class="thumb" src="${item.foto}" alt="">` : `<div class="thumb">${iconoEmoji(item.nombre)}</div>`}
+      <div class="info">
+        <h3>${escapeHtml(item.nombre)}</h3>
+        <p>Salvado el ${new Date(item.fechaSalvado).toLocaleDateString('es-ES')}</p>
+        <span class="badge-salvado">Tenía su sitio</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderLiberados(){
+  const cont = document.getElementById('listaLiberados');
+  if(datos.liberados.length === 0){
+    cont.innerHTML = `<div class="empty"><span class="emoji">🌬️</span><strong>Aún no has soltado nada</strong>No pasa nada. El cajón no tiene prisa, pero cuando decidas, aquí quedará constancia.</div>`;
+    return;
+  }
+  const ordenado = [...datos.liberados].sort((a,b)=> b.fechaLiberado - a.fechaLiberado);
+  cont.innerHTML = ordenado.map(item => `
+    <div class="card">
+      ${item.foto ? `<img class="thumb" src="${item.foto}" alt="">` : `<div class="thumb">${iconoEmoji(item.nombre)}</div>`}
+      <div class="info">
+        <h3>${escapeHtml(item.nombre)}</h3>
+        <p>Liberado el ${new Date(item.fechaLiberado).toLocaleDateString('es-ES')}</p>
+      </div>
+    </div>`).join('');
+}
+
+function renderTodo(){
+  renderStats();
+  renderCuarentena();
+  renderSalvados();
+  renderLiberados();
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+/* ---------- acciones sobre items existentes ---------- */
+function salvarItem(id){
+  const idx = datos.cuarentena.findIndex(i=>i.id===id);
+  if(idx === -1) return;
+  const item = datos.cuarentena.splice(idx,1)[0];
+  item.fechaSalvado = hoy();
+  datos.salvados.push(item);
+  guardarDatos();
+  renderTodo();
+  mostrarToast('Salvado con honores. Ya sabe cuál es su sitio.');
+}
+function liberarItem(id){
+  const idx = datos.cuarentena.findIndex(i=>i.id===id);
+  if(idx === -1) return;
+  const item = datos.cuarentena.splice(idx,1)[0];
+  item.fechaLiberado = hoy();
+  datos.liberados.push(item);
+  guardarDatos();
+  renderTodo();
+  mostrarToast('Fuera del cajón. Un poco más de espacio para decidir.');
+}
+window.salvarItem = salvarItem;
+window.liberarItem = liberarItem;
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+/* ---------- modal / flujo de alta ---------- */
+const overlay = document.getElementById('overlay');
+const step1 = document.getElementById('step1');
+const step2 = document.getElementById('step2');
+const step3 = document.getElementById('step3');
+const dots = [document.getElementById('dot1'),document.getElementById('dot2'),document.getElementById('dot3'),document.getElementById('dot4')];
+
+let nuevo = {};
+
+function abrirModal(){
+  nuevo = { id: uid(), nombre:'', foto:null, q1:null, q2:null, q3:null, fechaAlta: hoy() };
+  document.getElementById('nombreInput').value = '';
+  document.getElementById('fotoInput').value = '';
+  resetPhotoBox();
+  step1.style.display='block'; step2.style.display='none'; step3.style.display='none';
+  setDots(1);
+  document.getElementById('sheetTitle').textContent = '¿Qué has encontrado?';
+  overlay.classList.add('active');
+}
+function cerrarModal(){ overlay.classList.remove('active'); }
+function setDots(n){ dots.forEach((d,i)=> d.classList.toggle('on', i < n)); }
+
+document.getElementById('btnAbrir').addEventListener('click', abrirModal);
+document.getElementById('btnCerrar').addEventListener('click', cerrarModal);
+overlay.addEventListener('click', (e)=>{ if(e.target === overlay) cerrarModal(); });
+
+function resetPhotoBox(){
+  document.getElementById('photoDrop').innerHTML = `
+    <span class="ph-txt"><strong>Toca para hacer una foto</strong>o elige una de la galería</span>
+    <input type="file" accept="image/*" capture="environment" id="fotoInput">`;
+  document.getElementById('fotoInput').addEventListener('change', onFoto);
+}
+document.getElementById('fotoInput').addEventListener('change', onFoto);
+
+function onFoto(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const canvas = document.createElement('canvas');
+      const max = 480;
+      const scale = Math.min(1, max / Math.max(img.width,img.height));
+      canvas.width = img.width*scale;
+      canvas.height = img.height*scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      nuevo.foto = canvas.toDataURL('image/jpeg', 0.72);
+      document.getElementById('photoDrop').innerHTML = `<img src="${nuevo.foto}" alt=""><input type="file" accept="image/*" capture="environment" id="fotoInput">`;
+      document.getElementById('fotoInput').addEventListener('change', onFoto);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('btnPaso2').addEventListener('click', ()=>{
+  const nombre = document.getElementById('nombreInput').value.trim();
+  if(!nombre){
+    mostrarToast('Ponle un nombre, aunque sea "cosa rara".');
+    return;
+  }
+  nuevo.nombre = nombre;
+  step1.style.display='none'; step2.style.display='block';
+  setDots(2);
+  document.getElementById('sheetTitle').textContent = 'Tres preguntas rápidas';
+});
+
+document.getElementById('btnAtras2').addEventListener('click', ()=>{
+  step2.style.display='none'; step1.style.display='block';
+  setDots(1);
+  document.getElementById('sheetTitle').textContent = '¿Qué has encontrado?';
+});
+
+document.querySelectorAll('.choice-group').forEach(group=>{
+  group.querySelectorAll('.choice').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      group.querySelectorAll('.choice').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      nuevo[group.dataset.q] = btn.dataset.v;
+      checkPreguntasCompletas();
+    });
+  });
+});
+
+function checkPreguntasCompletas(){
+  const ok = nuevo.q1 && nuevo.q2 && nuevo.q3;
+  document.getElementById('btnVerVeredicto').disabled = !ok;
+}
+
+function calcularVeredicto(){
+  if(nuevo.q2 === 'si'){
+    return 'conserva';
+  }
+  if(nuevo.q1 === 'no'){
+    return 'cuarentena'; // objeto misterioso: que decida el tiempo, no la prisa
+  }
+  if(nuevo.q3 === 'si'){
+    return 'suelta';
+  }
+  return 'cuarentena';
+}
+
+document.getElementById('btnVerVeredicto').addEventListener('click', ()=>{
+  const v = calcularVeredicto();
+  pintarVeredicto(v);
+  step2.style.display='none'; step3.style.display='block';
+  setDots(4);
+  document.getElementById('sheetTitle').textContent = 'El veredicto';
+});
+
+function pintarVeredicto(v){
+  let html = '';
+  if(v === 'conserva'){
+    html = `
+    <div class="veredicto v-conserva">
+      <span class="icon">✅</span>
+      <h3>Consérvalo tranquilo</h3>
+      <p>Lo has usado hace poco. Esto no es un trasto, es una herramienta con trabajo activo.</p>
+    </div>
+    <div class="cta-row" style="margin-top:16px;">
+      <button class="btn btn-primary btn-full" id="btnCerrarVeredicto">Vale, lo guardo sin remordimientos</button>
+    </div>`;
+  } else if(v === 'suelta'){
+    html = `
+    <div class="veredicto v-suelta">
+      <span class="icon">🌬️</span>
+      <h3>Puedes soltarlo</h3>
+      <p>No lo usas y, si algún día lo necesitaras, sería fácil y barato conseguir otro. No hace falta guardar la posibilidad.</p>
+    </div>
+    <div class="cta-row" style="margin-top:16px;">
+      <button class="btn btn-rust btn-full" id="btnConfirmarSuelta">Ya lo he soltado</button>
+    </div>
+    <div class="cta-row">
+      <button class="btn btn-ghost btn-full" id="btnPrefiereCuarentena">Prefiero darle un tiempo antes</button>
+    </div>`;
+  } else {
+    html = `
+    <div class="veredicto v-cuarentena">
+      <span class="icon">🗄️</span>
+      <h3>A cuarentena, 90 días</h3>
+      <p>${nuevo.q1==='no' ? 'No sabes ni para qué sirve, así que no eres tú quien tiene que decidir hoy: que lo decida el tiempo.' : 'Podría hacer falta y no sería fácil de reemplazar. Le damos 90 días para demostrarlo.'}</p>
+    </div>
+    <div class="cta-row" style="margin-top:16px;">
+      <button class="btn btn-mostaza btn-full" id="btnConfirmarCuarentena">Meterlo en el cajón, 90 días</button>
+    </div>`;
+  }
+  step3.innerHTML = html;
+
+  if(v === 'conserva'){
+    document.getElementById('btnCerrarVeredicto').addEventListener('click', ()=>{
+      cerrarModal();
+      mostrarToast('Bien guardado. Eso no ocupaba sitio en tu cabeza.');
+    });
+  } else if(v === 'suelta'){
+    document.getElementById('btnConfirmarSuelta').addEventListener('click', ()=>{
+      nuevo.fechaLiberado = hoy();
+      datos.liberados.push({...nuevo});
+      guardarDatos(); renderTodo(); cerrarModal();
+      mostrarToast('Fuera. Un hueco menos de duda en el cajón.');
+    });
+    document.getElementById('btnPrefiereCuarentena').addEventListener('click', ()=>{
+      datos.cuarentena.push({...nuevo});
+      guardarDatos(); renderTodo(); cerrarModal();
+      mostrarToast('Bien, que lo decida el tiempo. 90 días de margen.');
+    });
+  } else {
+    document.getElementById('btnConfirmarCuarentena').addEventListener('click', ()=>{
+      datos.cuarentena.push({...nuevo});
+      guardarDatos(); renderTodo(); cerrarModal();
+      mostrarToast('En cuarentena. Si lo necesitas, ya lo sabrás.');
+    });
+  }
+}
+
+/* ---------- arranque ---------- */
+renderTodo();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
