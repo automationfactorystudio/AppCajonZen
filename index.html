@@ -160,9 +160,12 @@
   /* stats */
   .stats{
     display:grid;
-    grid-template-columns:repeat(3,1fr);
+    grid-template-columns:repeat(2,1fr);
     gap:10px;
     margin:18px 0;
+  }
+  @media (min-width:480px){
+    .stats{grid-template-columns:repeat(4,1fr);}
   }
   .stat{
     background:var(--papel);
@@ -246,6 +249,7 @@
   .card .info{flex:1;min-width:0;}
   .card .info h3{font-size:16px;margin-bottom:2px;}
   .card .info p{margin:0;font-size:12.5px;color:var(--tinta-suave);}
+  .card .info p.ubicacion{margin-top:3px;font-weight:600;color:var(--verde-oscuro);}
   .ring-wrap{position:relative;width:46px;height:46px;flex:none;}
   .ring{
     width:46px;height:46px;
@@ -347,6 +351,9 @@
   }
 
   .photo-drop{
+    display:block;
+    width:100%;
+    box-sizing:border-box;
     border:2px dashed var(--linea);
     border-radius:16px;
     padding:18px;
@@ -356,9 +363,11 @@
     cursor:pointer;
     position:relative;
     overflow:hidden;
+    margin-top:6px;
   }
-  .photo-drop img{width:100%;max-height:180px;object-fit:cover;border-radius:12px;}
-  .photo-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .photo-drop img{display:block;width:100%;max-height:180px;object-fit:cover;border-radius:12px;}
+  .photo-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .photo-drop .ph-txt{display:block;}
   .photo-drop .ph-txt strong{display:block;color:var(--tinta);margin-bottom:2px;}
 
   .choice-group{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
@@ -437,7 +446,7 @@
     El Club de la Almohada
   </span>
   <h1>El cajón <em>de "¿y si algún día...?"</em></h1>
-  <p>Fotografía eso que no sabes si tirar. Cúrio y tú decidís juntos qué hacer con ello.</p>
+  <p>Fotografía eso que no sabes si tirar. Curio y tú decidís juntos qué hacer con ello.</p>
 </header>
 
 <div class="wrap">
@@ -458,12 +467,14 @@
     <div class="stat"><b id="statCuarentena">0</b><span>en cuarentena</span></div>
     <div class="stat"><b id="statSalvados">0</b><span>tornillos salvados</span></div>
     <div class="stat"><b id="statLiberados">0</b><span>objetos liberados</span></div>
+    <div class="stat"><b id="statEnUso">0</b><span>en uso activo</span></div>
   </div>
 
   <div class="tabs">
     <button class="tab active" data-tab="cuarentena">Cuarentena</button>
     <button class="tab" data-tab="salvados">Salvados</button>
     <button class="tab" data-tab="liberados">Liberados</button>
+    <button class="tab" data-tab="enuso">En uso</button>
   </div>
 
   <section class="panel active" id="panel-cuarentena">
@@ -476,6 +487,10 @@
 
   <section class="panel" id="panel-liberados">
     <div id="listaLiberados"></div>
+  </section>
+
+  <section class="panel" id="panel-enuso">
+    <div id="listaEnUso"></div>
   </section>
 
 </div>
@@ -502,6 +517,9 @@
       </label>
       <label class="field-label">¿Cómo lo llamamos?</label>
       <input type="text" id="nombreInput" placeholder="Ej: cable negro raro, llave sin puerta...">
+      <label class="field-label">¿Dónde lo tienes guardado? (opcional)</label>
+      <input type="text" id="ubicacionInput" placeholder="Ej: cajón de la cocina, armario del pasillo...">
+      <p style="font-size:12.5px;color:var(--tinta-suave);margin:6px 2px 0;">Así, si dentro de un tiempo lo necesitas, no tienes que buscarlo por toda la casa.</p>
       <div class="cta-row" style="margin-top:20px;">
         <button class="btn btn-primary btn-full" id="btnPaso2">Siguiente</button>
       </div>
@@ -551,10 +569,16 @@ const LS_KEY = 'cajon-curio-datos-v1';
 function cargarDatos(){
   try{
     const raw = localStorage.getItem(LS_KEY);
-    if(!raw) return { cuarentena:[], salvados:[], liberados:[] };
-    return JSON.parse(raw);
+    if(!raw) return { cuarentena:[], salvados:[], liberados:[], enUso:[] };
+    const d = JSON.parse(raw);
+    // Compatibilidad con datos guardados antes de que existiera "en uso"
+    if(!d.enUso) d.enUso = [];
+    if(!d.cuarentena) d.cuarentena = [];
+    if(!d.salvados) d.salvados = [];
+    if(!d.liberados) d.liberados = [];
+    return d;
   }catch(e){
-    return { cuarentena:[], salvados:[], liberados:[] };
+    return { cuarentena:[], salvados:[], liberados:[], enUso:[] };
   }
 }
 function guardarDatos(){
@@ -605,6 +629,7 @@ function renderStats(){
   document.getElementById('statCuarentena').textContent = datos.cuarentena.length;
   document.getElementById('statSalvados').textContent = datos.salvados.length;
   document.getElementById('statLiberados').textContent = datos.liberados.length;
+  document.getElementById('statEnUso').textContent = datos.enUso.length;
 }
 
 function renderCuarentena(){
@@ -627,6 +652,7 @@ function renderCuarentena(){
         <div class="info">
           <h3>${escapeHtml(item.nombre)}</h3>
           <p>${listo ? 'Los 90 días se han cumplido' : `Quedan ${restantes} días de cuarentena`}</p>
+          ${lineaUbicacion(item)}
           ${listo ? '<span class="badge-listo">Toca decidir</span>' : ''}
         </div>
         <div class="ring-wrap">
@@ -656,6 +682,7 @@ function renderSalvados(){
       <div class="info">
         <h3>${escapeHtml(item.nombre)}</h3>
         <p>Salvado el ${new Date(item.fechaSalvado).toLocaleDateString('es-ES')}</p>
+        ${lineaUbicacion(item)}
         <span class="badge-salvado">Tenía su sitio</span>
       </div>
     </div>`).join('');
@@ -674,6 +701,25 @@ function renderLiberados(){
       <div class="info">
         <h3>${escapeHtml(item.nombre)}</h3>
         <p>Liberado el ${new Date(item.fechaLiberado).toLocaleDateString('es-ES')}</p>
+        ${lineaUbicacion(item)}
+      </div>
+    </div>`).join('');
+}
+
+function renderEnUso(){
+  const cont = document.getElementById('listaEnUso');
+  if(datos.enUso.length === 0){
+    cont.innerHTML = `<div class="empty"><span class="emoji">🟢</span><strong>Todavía no hay nada aquí</strong>Cuando algo pase la prueba de "lo he usado hace poco", queda anotado en este rincón, sin remordimientos.</div>`;
+    return;
+  }
+  const ordenado = [...datos.enUso].sort((a,b)=> b.fechaConservado - a.fechaConservado);
+  cont.innerHTML = ordenado.map(item => `
+    <div class="card">
+      ${item.foto ? `<img class="thumb" src="${item.foto}" alt="">` : `<div class="thumb">${iconoEmoji(item.nombre)}</div>`}
+      <div class="info">
+        <h3>${escapeHtml(item.nombre)}</h3>
+        <p>Confirmado en uso el ${new Date(item.fechaConservado).toLocaleDateString('es-ES')}</p>
+        ${lineaUbicacion(item)}
       </div>
     </div>`).join('');
 }
@@ -683,12 +729,17 @@ function renderTodo(){
   renderCuarentena();
   renderSalvados();
   renderLiberados();
+  renderEnUso();
 }
 
 function escapeHtml(s){
   const d = document.createElement('div');
   d.textContent = s;
   return d.innerHTML;
+}
+
+function lineaUbicacion(item){
+  return item.ubicacion ? `<p class="ubicacion">📍 ${escapeHtml(item.ubicacion)}</p>` : '';
 }
 
 /* ---------- acciones sobre items existentes ---------- */
@@ -735,8 +786,9 @@ const dots = [document.getElementById('dot1'),document.getElementById('dot2'),do
 let nuevo = {};
 
 function abrirModal(){
-  nuevo = { id: uid(), nombre:'', foto:null, q1:null, q2:null, q3:null, fechaAlta: hoy() };
+  nuevo = { id: uid(), nombre:'', ubicacion:'', foto:null, q1:null, q2:null, q3:null, fechaAlta: hoy() };
   document.getElementById('nombreInput').value = '';
+  document.getElementById('ubicacionInput').value = '';
   document.getElementById('fotoInput').value = '';
   resetPhotoBox();
   step1.style.display='block'; step2.style.display='none'; step3.style.display='none';
@@ -762,24 +814,38 @@ document.getElementById('fotoInput').addEventListener('change', onFoto);
 function onFoto(e){
   const file = e.target.files[0];
   if(!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev)=>{
-    const img = new Image();
-    img.onload = ()=>{
+
+  // Usamos un object URL en vez de FileReader.readAsDataURL: así no duplicamos
+  // la foto entera como texto base64 en memoria antes de comprimirla, que es
+  // lo que hacía fallar la subida en móviles con poca RAM libre.
+  const objectUrl = URL.createObjectURL(file);
+  const img = new Image();
+
+  img.onload = ()=>{
+    try{
       const canvas = document.createElement('canvas');
-      const max = 480;
-      const scale = Math.min(1, max / Math.max(img.width,img.height));
-      canvas.width = img.width*scale;
-      canvas.height = img.height*scale;
+      const max = 380;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      canvas.width = Math.max(1, Math.round(img.width*scale));
+      canvas.height = Math.max(1, Math.round(img.height*scale));
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img,0,0,canvas.width,canvas.height);
-      nuevo.foto = canvas.toDataURL('image/jpeg', 0.72);
+      nuevo.foto = canvas.toDataURL('image/jpeg', 0.65);
       document.getElementById('photoDrop').innerHTML = `<img src="${nuevo.foto}" alt=""><input type="file" accept="image/*" capture="environment" id="fotoInput">`;
       document.getElementById('fotoInput').addEventListener('change', onFoto);
-    };
-    img.src = ev.target.result;
+    }catch(err){
+      mostrarToast('Esta foto no se ha podido procesar. Puedes seguir sin ella.');
+    }finally{
+      URL.revokeObjectURL(objectUrl);
+    }
   };
-  reader.readAsDataURL(file);
+
+  img.onerror = ()=>{
+    URL.revokeObjectURL(objectUrl);
+    mostrarToast('No se ha podido leer la foto. Puedes seguir sin ella.');
+  };
+
+  img.src = objectUrl;
 }
 
 document.getElementById('btnPaso2').addEventListener('click', ()=>{
@@ -789,6 +855,7 @@ document.getElementById('btnPaso2').addEventListener('click', ()=>{
     return;
   }
   nuevo.nombre = nombre;
+  nuevo.ubicacion = document.getElementById('ubicacionInput').value.trim();
   step1.style.display='none'; step2.style.display='block';
   setDots(2);
   document.getElementById('sheetTitle').textContent = 'Tres preguntas rápidas';
@@ -877,8 +944,10 @@ function pintarVeredicto(v){
 
   if(v === 'conserva'){
     document.getElementById('btnCerrarVeredicto').addEventListener('click', ()=>{
-      cerrarModal();
-      mostrarToast('Bien guardado. Eso no ocupaba sitio en tu cabeza.');
+      nuevo.fechaConservado = hoy();
+      datos.enUso.push({...nuevo});
+      guardarDatos(); renderTodo(); cerrarModal();
+      mostrarToast('Anotado en "En uso". No ocupa sitio en tu cabeza, y ahora tampoco en la duda.');
     });
   } else if(v === 'suelta'){
     document.getElementById('btnConfirmarSuelta').addEventListener('click', ()=>{
